@@ -41,3 +41,21 @@ export const createPost = async (token: string | null, text: string, imageUrls: 
   });
   return response;
 };
+
+// Follow a user (shared helper). Returns the fetch Response.
+export const followUser = async (userId: string, token?: string | null) => {
+  const tok = token ?? (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
+  if (!tok) {
+    // still try the request without Authorization header — callers should guard if needed
+    return fetch(`${API_BASE}/followers`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ user_id: userId }),
+    });
+  }
+  return fetch(`${API_BASE}/followers`, {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${tok}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ user_id: userId }),
+  });
+};

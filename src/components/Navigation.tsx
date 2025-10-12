@@ -20,31 +20,42 @@ export default function Navigation() {
 	const router = useRouter();
 	const [showAddPost, setShowAddPost] = React.useState(false);
 	const handleNavClick = (label: string) => {
-		if (label === "Logout") {
-			localStorage.removeItem("token");
-			localStorage.removeItem("user");
-			router.replace("/auth");
-		} else if (label === "Add Post") {
-			setShowAddPost(true);
-		} else if (label === "Main") {
-			router.push('/');
-		} else if (label === "Profile") {
-			// navigate to current user's profile
-			const uStr = localStorage.getItem('user');
-			if (uStr) {
-				try {
-					const u = JSON.parse(uStr);
-					if (u?.username) router.push(`/${u.username}`);
-				} catch {}
+		console.debug('[Navigation] clicked:', label);
+		switch (label) {
+			case 'Logout':
+				localStorage.removeItem('token');
+				localStorage.removeItem('user');
+				router.replace('/auth');
+				break;
+			case 'Add Post':
+				setShowAddPost(true);
+				break;
+			case 'Main':
+				try { router.push('/'); } catch (e) { console.error(e); }
+				break;
+			case 'Profile': {
+				const uStr = localStorage.getItem('user');
+				if (uStr) {
+					try {
+						const u = JSON.parse(uStr);
+						if (u?.username) router.push(`/${u.username}`);
+					} catch (e) { console.error('Profile nav parse error', e); }
+				}
+				break;
 			}
+			case 'Search':
+				try { router.push('/search'); console.debug('[Navigation] navigating to /search'); } catch (e) { console.error(e); }
+				break;
+			default:
+				console.debug('[Navigation] no handler for', label);
 		}
-		// Add navigation logic for other items if needed
 	};
 	return (
 		<>
 			<nav className="flex flex-col gap-4 w-full">
 				{navItems.map(({ label, icon: Icon }) => (
 					<button
+						type="button"
 						key={label}
 						className="flex items-center gap-3 px-4 py-2 rounded-lg transition-all backdrop-blur-md bg-card/60 hover:bg-card/80 hover:shadow-lg hover:ring-2 hover:ring-primary/30 font-semibold"
 						onClick={() => handleNavClick(label)}

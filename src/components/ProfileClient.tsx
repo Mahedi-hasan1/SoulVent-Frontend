@@ -28,6 +28,19 @@ type Post = {
   author?: string;
 };
 
+// Type used to represent raw user object from API responses
+type APIUser = {
+  id?: string;
+  username?: string;
+  city?: string;
+  gender?: string;
+  follower_count?: number;
+  following_count?: number;
+  followers_count?: number;
+  is_following?: boolean;
+  [key: string]: unknown;
+};
+
 export default function ProfileClient({ username }: Props) {
   const [user, setUser] = useState<UserData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -39,60 +52,56 @@ export default function ProfileClient({ username }: Props) {
   useEffect(() => {
     async function load() {
       setLoading(true);
-  let foundUser: UserData | null = null;
       try {
-        // Fetch users list and find by username (API returns array)
+        // Fetch single user by username (new backend: /users?username=...)
         const tok = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
         const userHeaders: Record<string, string> = {};
         if (tok) userHeaders.Authorization = `Bearer ${tok}`;
-        const rUsers = await fetch(`${API_BASE}/users`, { headers: userHeaders });
+        const rUsers = await fetch(`${API_BASE}/users?username=${encodeURIComponent(username)}`, { headers: userHeaders });
         if (rUsers.ok) {
-          const list = await rUsers.json();
-          if (Array.isArray(list)) {
-            const arr = list as unknown[];
-            foundUser = (arr.find((u) => (u as UserData).username === username) as UserData) || null;
-          }
-          if (foundUser) {
-            setUser(foundUser);
-            setCityValue(foundUser.city || "");
+          const data = await rUsers.json();
+          // API may return an object or an array with a single object
+          const u = Array.isArray(data) ? data[0] : data;
+          if (u && typeof u === 'object') {
+            const obj = u as APIUser;
+            // Normalize backend fields to our UserData shape
+            const normalized: UserData = {
+              id: obj.id,
+              username: obj.username ?? username,
+              city: obj.city,
+              gender: obj.gender,
+              // backend uses `follower_count` and `following_count`
+              followers_count: obj.follower_count ?? obj.followers_count,
+              following_count: obj.following_count ?? obj.following_count,
+              is_following: obj.is_following ?? false,
+            };
+            setUser(normalized);
+            setCityValue(normalized.city || "");
           }
         }
       } catch (e) {
         console.error(e);
       }
       try {
+        // Fetch posts for this username. Backend supports pagination and returns an array.
         const tok = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-  const headers: Record<string, string> = {};
+        const headers: Record<string, string> = {};
         if (tok) headers.Authorization = `Bearer ${tok}`;
 
-        if (tok) {
-          // Authenticated: fetch all posts then filter by user_id or username
-          const p = await fetch(`${API_BASE}/posts`, { headers });
-          if (p.ok) {
-            const d = await p.json();
-            let list: unknown[] = [];
-            if (Array.isArray(d)) list = d as unknown[];
-            else if (d && typeof d === 'object' && Array.isArray((d as Record<string, unknown>).posts)) list = (d as Record<string, unknown>).posts as unknown[];
-            if (foundUser && foundUser.id) {
-              setPosts(list.filter((x) => (x as Post).user_id === foundUser!.id) as Post[]);
-            } else {
-              // fallback: match by username field on post if available
-              setPosts(list.filter((x) => ((x as Post).user_id && foundUser && (x as Post).user_id === foundUser.id) || ((x as Post).user && (x as Post).user!.username === username)) as Post[]);
-            }
-          }
+        const p = await fetch(`${API_BASE}/posts?username=${encodeURIComponent(username)}&page=1&limit=10`, { headers });
+        if (p.ok) {
+          const d = await p.json();
+          // API may return an array or an object { posts: [...] }
+          let list: unknown[] = [];
+          if (Array.isArray(d)) list = d as unknown[];
+          else if (d && typeof d === 'object' && Array.isArray((d as Record<string, unknown>).posts)) list = (d as Record<string, unknown>).posts as unknown[];
+          setPosts(list as Post[]);
         } else {
-          // Unauthenticated fallback: try username query
-          const p = await fetch(`${API_BASE}/posts?username=${encodeURIComponent(username)}&limit=50`);
-          if (p.ok) {
-            const d = await p.json();
-            let list: unknown[] = [];
-            if (Array.isArray(d)) list = d as unknown[];
-            else if (d && typeof d === 'object' && Array.isArray((d as Record<string, unknown>).posts)) list = (d as Record<string, unknown>).posts as unknown[];
-            setPosts(list as Post[]);
-          }
+          setPosts([]);
         }
       } catch (e) {
         console.error(e);
+        setPosts([]);
       }
       setLoading(false);
     }
