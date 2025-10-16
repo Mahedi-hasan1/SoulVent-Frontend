@@ -1,7 +1,7 @@
 "use client";
 import React from "react";
 import { useRouter } from "next/navigation";
-import { Home, Search, MessageCircle, Users, UserPlus, User, LogOut, PlusSquare } from "lucide-react";
+import { Home, Search, MessageCircle, User, LogOut, PlusSquare,Bell } from "lucide-react";
 import AddPostModal from "./AddPostModal";
 
 
@@ -10,8 +10,7 @@ const navItems = [
 	{ label: "Search", icon: Search },
 	{ label: "Add Post", icon: PlusSquare },
 	{ label: "Messages", icon: MessageCircle },
-	{ label: "Followers", icon: Users },
-	{ label: "Following", icon: UserPlus },
+	{ label: "Notifications", icon: Bell},
 	{ label: "Profile", icon: User },
 	{ label: "Logout", icon: LogOut },
 ];
@@ -22,16 +21,17 @@ export default function Navigation() {
 	const handleNavClick = (label: string) => {
 		console.debug('[Navigation] clicked:', label);
 		switch (label) {
-			case 'Logout':
-				localStorage.removeItem('token');
-				localStorage.removeItem('user');
-				router.replace('/auth');
+			case 'Main':
+				try { router.push('/'); } catch (e) { console.error(e); }
+				break;
+			case 'Messages':
+				alert('Messaging not implemented yet');
+				break;
+			case 'Notifications':
+				alert('Notifications not implemented yet');
 				break;
 			case 'Add Post':
 				setShowAddPost(true);
-				break;
-			case 'Main':
-				try { router.push('/'); } catch (e) { console.error(e); }
 				break;
 			case 'Profile': {
 				const uStr = localStorage.getItem('user');
@@ -45,6 +45,11 @@ export default function Navigation() {
 			}
 			case 'Search':
 				try { router.push('/search'); console.debug('[Navigation] navigating to /search'); } catch (e) { console.error(e); }
+				break;
+			case 'Logout':
+				localStorage.removeItem('token');
+				localStorage.removeItem('user');
+				router.replace('/auth');
 				break;
 			default:
 				console.debug('[Navigation] no handler for', label);
