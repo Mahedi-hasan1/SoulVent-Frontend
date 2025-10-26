@@ -122,7 +122,7 @@ export default function PostCard({
   };
 
   return (
-  <div className="bg-card rounded-lg shadow p-6 mx-auto max-w-5xl px-7 sm:px-14 md:px-32">
+  <div className="bg-card rounded-lg shadow p-6 mx-0 max-w-full px-0 sm:px-7 md:px-14 lg:px-32">
       <div className="flex justify-between items-start mb-3">
         <div className="flex flex-col gap-0.5">
           <div className="font-semibold">{author}</div>
@@ -206,7 +206,7 @@ export default function PostCard({
 
       <div className="mb-4">{content}</div>
       {images.length > 0 && (
-        <div className="flex gap-2 mb-4 items-center justify-center relative">
+  <div className="flex gap-2 mb-4 items-center justify-center relative w-full">
           {hasMultiple && (
             <button
               className="absolute left-2 top-1/2 -translate-y-1/2 bg-card/80 px-2 py-1 rounded-full shadow"
@@ -220,7 +220,7 @@ export default function PostCard({
             alt="Post"
             width={384}
             height={512}
-            className="w-96 h-[32rem] object-cover rounded z-10"
+            className="w-full h-[32rem] object-cover rounded z-10"
             priority={currentImg === 0}
             unoptimized
           />

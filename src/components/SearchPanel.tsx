@@ -112,27 +112,27 @@ export default function SearchPanel() {
 
   // Load search history on component mount
   React.useEffect(() => {
-    async function loadHistory() {
+  async function loadHistory() {
       try {
         const token = getAuthToken();
         if (!token) return; // Skip if not authenticated
 
         const headers: Record<string, string> = {};
         headers.Authorization = `Bearer ${token}`;
-        
+
         const response = await fetch(`${API_BASE}/search-history?limit=5`, { headers });
-        
+
         if (response.ok) {
           const data: SearchHistoryItem[] = await response.json();
-          
+
           // Map search history to UserItem format
           const mappedHistory: UserItem[] = Array.isArray(data)
-            ? data.map((item) => ({ 
-                id: item.id, 
-                username: item.query 
+            ? data.map((item) => ({
+                id: item.id,
+                username: item.query
               }))
             : [];
-          
+
           setHistory(mappedHistory);
         } else {
           console.error("Failed to load search history:", response.status);
@@ -141,9 +141,9 @@ export default function SearchPanel() {
         console.error("Error loading search history:", error);
       }
     }
-    
+
     loadHistory();
-  }, []);
+  }, [getAuthToken]);
 
   // Debounced search effect
   React.useEffect(() => {
@@ -162,16 +162,16 @@ export default function SearchPanel() {
 
     const timeoutId = setTimeout(async () => {
       setLoading(true);
-      
+
       try {
         const searchUrl = `${API_BASE}/searches?limit=20&page=1&query=${encodeURIComponent(query)}`;
         const response = await fetch(searchUrl, {
           headers: getAuthHeaders()
         });
-        
+
         if (response.ok) {
           const data: SearchResponse = await response.json();
-          
+
           // Extract users from the response
           const users = data.users || [];
           setResults(users);
@@ -188,7 +188,7 @@ export default function SearchPanel() {
     }, 350);
 
     return () => clearTimeout(timeoutId);
-  }, [query]);
+  }, [query, getAuthHeaders]);
 
   return (
     <div className="p-4">
