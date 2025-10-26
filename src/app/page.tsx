@@ -44,7 +44,7 @@ export default function Home() {
           </div>
         </aside>
         {/* Feed Column */}
-        <section className="flex-1 w-full max-w-3xl mx-auto px-2 py-6 overflow-y-auto h-screen feed-scrollbar border-r border-border">
+  <section className="flex-1 w-full max-w-3xl mx-auto px-2 overflow-y-auto h-screen feed-scrollbar border-r border-border">
           <Feed />
         </section>
         {/* Right Column */}

@@ -18,14 +18,15 @@ type UserData = {
 };
 
 type Post = {
-  id?: string;
-  user_id?: string;
+  id: string;
+  user_id: string;
   user?: { id?: string; username?: string };
-  created_at?: string;
-  content?: string;
-  image_urls?: string[];
-  images?: string[];
-  author?: string;
+  created_at: string;
+  content: string;
+  image_urls: string[];
+  like_count: number;
+  dislike_count: number;
+  comment_count: number;
 };
 
 // Type used to represent raw user object from API responses
@@ -251,8 +252,8 @@ export default function ProfileClient({ username }: Props) {
         ) : (
           posts.map((p, idx) => {
             const key = p.id || p.created_at || idx;
-            const images = p.image_urls || p.images || [];
-            const author = p.user?.username || p.author || username;
+            const images = p.image_urls || [];
+            const author = p.user?.username || username;
             const currentUserName = currentUser ? currentUser.username : null;
             const currentUserId = currentUser ? currentUser.id : null;
             const isOwner = (currentUserName === username) || (user && currentUserId && user.id === currentUserId);
@@ -261,13 +262,17 @@ export default function ProfileClient({ username }: Props) {
               <div key={key} className="relative">
                 <PostCard
                   author={author}
-                  content={p.content ?? ""}
+                  content={p.content}
                   images={images}
                   editable={!!isOwner}
-                  showAuthor={false}
+                  created_at={p.created_at}
+                  id={p.id}
+                  likes_count={p.like_count}
+                  dislikes_count={p.dislike_count}
+                  comments_count={p.comment_count}
                   onEdit={() => {
                     if (!canManage) return;
-                    const newContent = prompt('Edit post content', p.content ?? '');
+                    const newContent = prompt('Edit post content', p.content);
                     if (newContent !== null && p.id) handleEditPost(p.id, newContent);
                   }}
                   onDelete={() => { if (canManage && p.id) handleDeletePost(p.id); }}

@@ -11,6 +11,12 @@ type Post = {
   content: string;
   images?: string[];
   author: string;
+  created_at: string;
+  is_own: boolean;
+  likes_count?: number;
+  dislikes_count?: number;
+  comments_count?: number;
+  user_reaction?: "like" | "dislike" | null;
 };
 
 export default function Feed() {
@@ -40,14 +46,32 @@ export default function Feed() {
       const data = await res.json();
       
       if (data && Array.isArray(data.posts)) {
-        const mappedPosts = data.posts.map((p: { id: string; content: string; image_urls?: string[]; user?: { username?: string } }) => ({
+        const mappedPosts = data.posts.map((p: { 
+          id: string; 
+          content: string; 
+          image_urls?: string[]; 
+          created_at: string;
+          user?: { username?: string }; 
+          is_own?: boolean;
+          like_count?: number;
+          dislike_count?: number;
+          comment_count?: number;
+          user_reaction?: "like" | "dislike" | null;
+        }) => ({
           id: p.id,
           content: p.content,
           images: p.image_urls,
           author: p.user?.username || "Anonymous",
+          created_at: p.created_at,
+          is_own: p.is_own || false,
+          likes_count: p.like_count || 0,
+          dislikes_count: p.dislike_count || 0,
+          comments_count: p.comment_count || 0,
+          user_reaction: p.user_reaction || null,
         }));
 
         if (mappedPosts.length > 0) {
+          // API guarantees fresh posts, just append
           setPosts((prev) => [...prev, ...mappedPosts]);
           // If we get less than LIMIT posts, assume no more posts available
           setHasMore(mappedPosts.length === LIMIT);
@@ -64,6 +88,40 @@ export default function Feed() {
     
     setLoading(false);
   }, [loading, hasMore]);
+
+  const handleUnfollow = async (username: string) => {
+    try {
+      const token = localStorage.getItem("token");
+      const res = await fetch(`${API_BASE}/user/${username}/unfollow`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      if (res.ok) {
+        // Optionally refresh the feed or show a success message
+      }
+    } catch (error) {
+      console.error("Error unfollowing user:", error);
+    }
+  };
+
+  const handleReport = async (postId: string) => {
+    try {
+      const token = localStorage.getItem("token");
+      const res = await fetch(`${API_BASE}/post/${postId}/report`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      if (res.ok) {
+        // Optionally show a success message
+      }
+    } catch (error) {
+      console.error("Error reporting post:", error);
+    }
+  };
 
   // Initial load
   useEffect(() => {
@@ -106,9 +164,15 @@ export default function Feed() {
   }, [hasMore, loading, initialLoaded, posts.length, fetchPosts]);
 
   return (
-    <div ref={feedRef} className="space-y-6 h-[80vh] overflow-y-auto pr-2">
+  <div ref={feedRef} className="space-y-6 h-screen overflow-y-auto pr-2 pt-0 mt-0">
       {posts.map((post) => (
-        <PostCard key={post.id} {...post} />
+        <PostCard 
+          key={post.id}
+          {...post}
+          editable={post.is_own}
+          onUnfollow={post.is_own ? undefined : () => handleUnfollow(post.author)}
+          onReport={post.is_own ? undefined : () => handleReport(post.id)}
+        />
       ))}
       
       {loading && (
